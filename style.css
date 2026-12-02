@@ -7,3 +7,11 @@ body{font-family:"Leelawadee UI","Noto Sans Thai",Tahoma,Arial,sans-serif;color:
 .score-guide{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:7px}.score-guide>div{background:#f2f7ef;padding:8px;border-left:2px solid #89ac85;white-space:normal;font-size:13px}.scale-guide{margin-bottom:14px}.doc-table td.rating-cell:has(input:checked) .rating-hit{font-weight:700}@media(max-width:760px){.score-guide{grid-template-columns:1fr 1fr}}
 
 .nested-suboptions{margin-top:10px;padding:10px 12px;background:#f6faf4;border:1px dashed #aabda9;border-radius:4px}.nested-title{font-size:13px;font-weight:700;color:#31553d;margin-bottom:2px}.nested-note{font-size:12px;color:#5c6d61;margin-bottom:8px}.nested-list{display:grid;gap:7px}.nested-item{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.55}.nested-item input[type=checkbox]{margin-top:4px}.nested-other{display:grid;grid-template-columns:minmax(180px,240px) minmax(180px,1fr);gap:8px;align-items:center}.nested-other .nested-item{margin:0}.nested-other input[type=text]{padding:8px 10px;font-size:14px}.swot-text .doc-text{margin-bottom:8px}@media(max-width:760px){.nested-other{grid-template-columns:1fr}}
+
+/* Thai typography: preserve intentional paragraphs; let the browser wrap Thai at word boundaries. */
+:lang(th) { word-break: normal; line-break: auto; }
+p,.help,.doc-text,.doc-table td,.doc-table th,.nested-item { overflow-wrap: break-word; word-break: normal; }
+.doc-table td,.doc-table th { white-space: pre-line; }
+.doc-table td { text-align: start; }
+.doc-table td.rating-cell,.measure-table td:nth-child(5),.measure-table td:nth-child(6) { text-align: center; }
+.measure-table td:nth-child(n+2):nth-child(-n+4), .swot-text .doc-text { line-height: 1.75; }
