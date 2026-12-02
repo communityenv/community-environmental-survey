@@ -15,3 +15,6 @@ p,.help,.doc-text,.doc-table td,.doc-table th,.nested-item { overflow-wrap: brea
 .doc-table td { text-align: start; }
 .doc-table td.rating-cell,.measure-table td:nth-child(5),.measure-table td:nth-child(6) { text-align: center; }
 .measure-table td:nth-child(n+2):nth-child(-n+4), .swot-text .doc-text { line-height: 1.75; }
+
+/* Reliable submission controls */
+.delivery{margin:14px 0;padding:16px;border:1px solid #aab8c5;background:#fff;border-radius:6px;white-space:pre-line}.delivery[hidden]{display:none!important}.delivery p{margin:0 0 12px;line-height:1.65}.delivery-buttons{display:flex;flex-wrap:wrap;gap:8px}.delivery-buttons button{white-space:normal}#backup{margin-top:8px;width:100%;white-space:normal}.spam-trap{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}button:disabled{cursor:not-allowed;opacity:.65}
