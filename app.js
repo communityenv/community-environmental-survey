@@ -35,10 +35,28 @@ function set(k,v){if(!surveyConsent||busy||pending)return;answers[k]=v;save();up
 function toggleCheckValue(key,value,checked){const a=new Set(Array.isArray(answers[key])?answers[key]:[]);checked?a.add(value):a.delete(value);set(key,[...a])}
 function option(parent,k,value,type){const l=el('label',undefined,'option'),i=el('input');i.type=type;i.name=k;i.value=value;i.checked=type==='checkbox'?(answers[k]||[]).includes(value):answers[k]===value;i.addEventListener('change',()=>{if(type==='checkbox'){const a=new Set(answers[k]||[]);i.checked?a.add(value):a.delete(value);set(k,[...a])}else set(k,value)});l.append(i,el('span',value));parent.append(l)}
 function nestedSwotInputs(code){const cfg=NESTED_SWOT_ROWS[code];if(!cfg)return null;const box=el('div',undefined,'nested-suboptions');box.append(el('div',cfg.label,'nested-title'));if(cfg.note)box.append(el('div','*** '+cfg.note,'nested-note'));const list=el('div',undefined,'nested-list');cfg.options.forEach(value=>{const row=el('label',undefined,'nested-item');const input=el('input');input.type='checkbox';input.name=cfg.key;input.value=value;input.checked=(answers[cfg.key]||[]).includes(value);input.onchange=()=>toggleCheckValue(cfg.key,value,input.checked);row.append(input,el('span',value));list.append(row)});const other=el('div',undefined,'nested-other');const otherCheck=el('label',undefined,'nested-item nested-other-toggle');const otherInput=el('input');otherInput.type='checkbox';otherInput.name=cfg.key;otherInput.value='อื่น ๆ';otherInput.checked=(answers[cfg.key]||[]).includes('อื่น ๆ');otherInput.onchange=()=>toggleCheckValue(cfg.key,'อื่น ๆ',otherInput.checked);otherCheck.append(otherInput,el('span','อื่น ๆ (ระบุ)'));const text=el('input');text.type='text';text.placeholder='โปรดระบุ';text.value=answers[cfg.otherKey]||'';text.oninput=()=>set(cfg.otherKey,text.value);other.append(otherCheck,text);list.append(other);box.append(list);return box}
+// Display SWOT descriptions without changing stored option values.
+let swotRankingLabels=null;
+function swotOptionLabel(q,code){
+  if(q.part!==3 || q.kind!=='list' || !/^(?:[SWOT]|SWOT รวม) — ลำดับความสำคัญที่ [1-5]$/.test(q.title))return code;
+  if(!swotRankingLabels){
+    swotRankingLabels=new Map();
+    for(const item of data.items){
+      if(item.part!==3 || item.kind!=='grid' || !item.title.endsWith(' — ความเห็น'))continue;
+      const dict=swotTexts(item);
+      for(const row of item.rows){
+        const original=row.includes('ต้นฉบับ S20')?'S20':row;
+        const text=dict[original]||dict[row];
+        if(text)swotRankingLabels.set(row,row+' — '+text.replace(/^[SWOT]\d+\s*/,'').replace(/\s+/g,' ').trim());
+      }
+    }
+  }
+  return swotRankingLabels.get(code)||code;
+}
 function renderQ(q){const c=el('div',undefined,'question');c.dataset.id=q.id;const h=el('h3',q.title);if(q.required)h.append(el('span',' *','required'));c.append(h);if(q.help)c.append(el('div',q.help,'help'));
 if(q.kind==='grid'){q.rows.forEach((r,i)=>{const row=el('div',undefined,'gridrow'),key=q.id+'_'+(i+1);row.append(el('strong',r));const choices=el('div',undefined,'choices');q.options.forEach(o=>option(choices,key,o,'radio'));row.append(choices);c.append(row)})}
 else if(q.kind==='mc'||q.kind==='check'){q.options.forEach(o=>option(c,q.id,o,q.kind==='check'?'checkbox':'radio'))}
-else if(q.kind==='list'){const s=el('select');s.setAttribute('aria-label',q.title);s.append(new Option('— เลือกคำตอบ —',''));q.options.forEach(o=>s.append(new Option(o,o)));s.value=answers[q.id]||'';s.onchange=()=>set(q.id,s.value);c.append(s)}
+else if(q.kind==='list'){const s=el('select');s.setAttribute('aria-label',q.title);s.append(new Option('— เลือกคำตอบ —',''));q.options.forEach(o=>s.append(new Option(swotOptionLabel(q,o),o)));s.value=answers[q.id]||'';c.append(s);const detail=el('div',undefined,'doc-text');detail.style.overflowWrap='anywhere';const showDetail=()=>{const label=swotOptionLabel(q,s.value);detail.textContent=label!==s.value?label:'';detail.hidden=!detail.textContent};s.onchange=()=>{set(q.id,s.value);showDetail()};if(q.part===3){c.append(detail);showDetail()}}
 else {const t=el(q.kind==='para'?'textarea':'input');t.setAttribute('aria-label',q.title);t.placeholder='กรอกคำตอบ';t.value=answers[q.id]||'';t.maxLength=20000;t.oninput=()=>set(q.id,t.value);c.append(t)}return c}
 // Document-style views retain the original answer keys and option values.
 function inputCell(q,key,value){const td=el('td',undefined,'rating-cell');const l=el('label',undefined,'rating-hit');const i=el('input');i.type='radio';i.name=key;i.value=value;i.checked=answers[key]===value;i.setAttribute('aria-label',q.title+' '+value);i.onchange=()=>set(key,value);l.append(i,el('span',value,'mobile-label'));td.append(l);return td}
