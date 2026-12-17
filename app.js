@@ -53,9 +53,39 @@ function swotOptionLabel(q,code){
   }
   return swotRankingLabels.get(code)||code;
 }
+// Use a wrapping, scrollable choice list for SWOT rankings only.
+function isSwotRanking(q){return q.part===3&&q.kind==='list'&&/^(?:[SWOT]|SWOT รวม) — ลำดับความสำคัญที่ [1-5]$/.test(q.title)}
+function renderSwotRanking(q){
+  const box=el('div');box.style.cssText='min-width:0;max-width:100%;position:relative';
+  const trigger=el('button');trigger.type='button';trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls',q.id+'-swot-choices');
+  trigger.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:12px;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal;background:#fff;color:#20332b;border:1px solid #9baea3;border-radius:6px;font:inherit;cursor:pointer';
+  const label=el('span');label.style.cssText='min-width:0;flex:1;white-space:normal;overflow-wrap:anywhere;line-height:1.6';
+  const arrow=el('span','▾');arrow.setAttribute('aria-hidden','true');trigger.append(label,arrow);
+  const panel=el('div');panel.id=q.id+'-swot-choices';panel.setAttribute('role','group');panel.setAttribute('aria-label',q.title);
+  panel.style.cssText='display:none;max-height:min(48vh,420px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin-top:5px;border:1px solid #9baea3;border-radius:6px;background:#fff;overscroll-behavior:contain';
+  const entries=[];
+  let value=q.options.includes(answers[q.id])?answers[q.id]:'';
+  function refresh(){
+    const text=value?swotOptionLabel(q,value):'— เลือกคำตอบ —';label.textContent=text;trigger.setAttribute('aria-label',q.title+': '+text);
+    for(const {code,b} of entries){const selected=code===value;b.setAttribute('aria-pressed',String(selected));b.style.background=selected?'#e0eee5':'#fff';b.style.color='#20332b';}
+  }
+  function open(v){panel.style.display=v?'block':'none';trigger.setAttribute('aria-expanded',String(v));arrow.textContent=v?'▴':'▾';}
+  for(const code of ['',...q.options]){
+    const b=el('button',code?swotOptionLabel(q,code):'— เลือกคำตอบ —');b.type='button';
+    b.style.cssText='display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;padding:11px 12px;margin:0;border:0;border-bottom:1px solid #e4ebe6;border-radius:0;text-align:left;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.6;font:inherit;line-height:1.6;cursor:pointer';
+    b.onclick=()=>{if(!surveyConsent||busy||pending)return;set(q.id,code);value=code;refresh();open(false);trigger.focus();};
+    b.onmouseenter=()=>{b.style.background=code===value?'#e0eee5':'#f1f6f3'};b.onmouseleave=()=>{b.style.background=code===value?'#e0eee5':'#fff'};
+    entries.push({code,b});panel.append(b);
+  }
+  trigger.onclick=()=>{if(!surveyConsent||busy||pending)return;const opening=trigger.getAttribute('aria-expanded')!=='true';open(opening);if(opening){const current=entries.find(x=>x.code===value);if(current)panel.scrollTop=current.b.offsetTop-panel.offsetTop;}};
+  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&trigger.getAttribute('aria-expanded')==='true'){e.preventDefault();open(false);trigger.focus();}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)&&(e.target===trigger||entries.some(x=>x.b===e.target))){if(e.target===trigger&&(e.key==='Home'||e.key==='End'))return;e.preventDefault();open(true);const i=entries.findIndex(x=>x.b===e.target);const j=e.key==='Home'?0:e.key==='End'?entries.length-1:i<0?(e.key==='ArrowDown'?0:entries.length-1):Math.max(0,Math.min(entries.length-1,i+(e.key==='ArrowDown'?1:-1)));entries[j].b.focus();}});
+  box.addEventListener('focusout',e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))open(false);});
+  refresh();box.append(trigger,panel);return box;
+}
 function renderQ(q){const c=el('div',undefined,'question');c.dataset.id=q.id;const h=el('h3',q.title);if(q.required)h.append(el('span',' *','required'));c.append(h);if(q.help)c.append(el('div',q.help,'help'));
 if(q.kind==='grid'){q.rows.forEach((r,i)=>{const row=el('div',undefined,'gridrow'),key=q.id+'_'+(i+1);row.append(el('strong',r));const choices=el('div',undefined,'choices');q.options.forEach(o=>option(choices,key,o,'radio'));row.append(choices);c.append(row)})}
 else if(q.kind==='mc'||q.kind==='check'){q.options.forEach(o=>option(c,q.id,o,q.kind==='check'?'checkbox':'radio'))}
+else if(isSwotRanking(q)){c.append(renderSwotRanking(q))}
 else if(q.kind==='list'){const s=el('select');s.setAttribute('aria-label',q.title);s.append(new Option('— เลือกคำตอบ —',''));q.options.forEach(o=>s.append(new Option(swotOptionLabel(q,o),o)));s.value=answers[q.id]||'';c.append(s);const detail=el('div',undefined,'doc-text');detail.style.overflowWrap='anywhere';const showDetail=()=>{const label=swotOptionLabel(q,s.value);detail.textContent=label!==s.value?label:'';detail.hidden=!detail.textContent};s.onchange=()=>{set(q.id,s.value);showDetail()};if(q.part===3){c.append(detail);showDetail()}}
 else {const t=el(q.kind==='para'?'textarea':'input');t.setAttribute('aria-label',q.title);t.placeholder='กรอกคำตอบ';t.value=answers[q.id]||'';t.maxLength=20000;t.oninput=()=>set(q.id,t.value);c.append(t)}return c}
 // Document-style views retain the original answer keys and option values.
